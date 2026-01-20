@@ -1,2 +1,1 @@
-# storage
-a sef hosted storage solution gdrive
+# Project is in early development stage
