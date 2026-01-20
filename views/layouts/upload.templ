@@ -1,0 +1,165 @@
+package layouts
+
+templ Upload() {
+	<div id="upload-container" class="z-100 p-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 ">
+		<div class="p-4 min-w-80 md:min-w-100 max-w-full h-full flex flex-col gap-4 border border-[#e5e5e5] rounded-3xl bg-[#fafafa]">
+			// action container
+			<div class="ml-auto flex gap-2">
+				// expand button
+				<button id="expand-btn" onclick="expanded()" class="w-8 h-8 flex items-center justify-center border border-[#e5e5e5] rounded-full hover:bg-[#F6F5EE] transition-colors duration-250 ease-in-out">
+					<ion-icon id="expand-icon" name="expand-outline"></ion-icon>
+				</button>
+				// close button
+				<button class="w-8 h-8 flex items-center justify-center border border-[#e5e5e5] rounded-full hover:bg-[#F6F5EE] transition-colors duration-250 ease-in-out">
+					<ion-icon name="close-circle-outline"></ion-icon>
+				</button>
+			</div>
+			// drag and drop container
+			<input id="files-input" type="file" hidden multiple>
+			<div id="drag-drop-container" class="p-4 flex flex-col items-center justify-center gap-4 border-2 border-dashed border-[#e5e5e5] rounded-2xl">
+				<span>Drop your files here</span>
+				<div id="upload-icon" class="h-20 w-20 rounded-full bg-[#F6F5EE] flex items-center justify-center">
+					<ion-icon name="documents-outline" class="text-3xl"></ion-icon>
+				</div>
+				<span>Click this to select files</span>
+			</div>
+			// upload files preview container
+			<div id="preview-container" class="grid grid-cols-1 gap-2">
+
+			</div>
+		</div>
+	</div>
+	<script>
+		const upload_container = document.getElementById("upload-container");
+        const expand_btn = document.getElementById("expand-button");
+	    const expand_icon = document.getElementById("expand-icon");
+		const drag_and_drop = document.getElementById("drag-drop-container");
+		const files_input = document.getElementById("files-input");
+		const upload_icon = document.getElementById("upload-icon");
+		const preview_container = document.getElementById("preview-container");
+		let is_expanded = false;
+		function expanded() {
+    		if (is_expanded) {
+    		    upload_container.classList.remove("w-full", "h-full");
+                expand_icon.setAttribute("name", "expand-outline");
+                preview_container.classList.remove("md:grid-cols-2", "lg:grid-cols-3")
+    		} else {
+    		    upload_container.classList.add("w-full", "h-full");
+                expand_icon.setAttribute("name", "contract-outline");
+                preview_container.classList.add("md:grid-cols-2", "lg:grid-cols-3")
+    		}
+            is_expanded = !is_expanded;
+		}
+		const files = new Map();
+		drag_and_drop.addEventListener("click", (e) => {
+		    files_input.click();
+		});
+		["dragenter", "dragover"].forEach(event => {
+		    drag_and_drop.addEventListener(event, (e) => {
+				e.preventDefault();
+    		    e.stopPropagation();
+				drag_and_drop.classList.add("bg-[#F6F5EE]");
+			});
+		});
+		["dragleave", "drop"].forEach(event => {
+		    drag_and_drop.addEventListener(event, (e) => {
+				e.preventDefault();
+    		    e.stopPropagation();
+				drag_and_drop.classList.remove("bg-[#F6F5EE]");
+				if (event == "drop") {
+				    e.preventDefault();
+                    e.stopPropagation();
+
+                    const files = e.dataTransfer.files; // FileList
+                    for (const file of files) {
+                        const id = addFile(file)
+                        renderPreview(file, id)
+                    }
+				}
+			});
+		});
+
+		function renderPreview(file, id) {
+		    const item = document.createElement("div");
+			item.className = "p-2 flex gap-2 items-center border border-[#e5e5e5] rounded-2xl"
+			item.innerHTML = `
+			<div class="h-12 w-12 flex items-center justify-center rounded-xl bg-[#F6F5EE] border border-[#e5e5e5]">
+			    <ion-icon name="${getIcon(file)}" class="text-xl"></ion-icon>
+			</div>
+			<div class="flex flex-col gap-1">
+                <span class="w-60 overflow-hidden text-ellipsis whitespace-nowrap">${file.name}</span>
+			    <span class="text-sm">${formatBytes(file.size)}</span>
+			</div>
+			<button class="ml-auto w-8 h-8 flex items-center justify-center border border-[#e5e5e5] rounded-full hover:bg-[#F6F5EE] transition-colors duration-250 ease-in-out">
+				<ion-icon name="trash-outline"></ion-icon>
+			</button>
+			`
+         	item.querySelector("button").addEventListener("click", () => {
+              removeFile(id);
+              item.remove();
+            });
+			preview_container.appendChild(item)
+		}
+
+		function addFile(file) {
+            const id = crypto.randomUUID();
+            files.set(id, {
+              file,
+              displayName: file.name,
+              status: "ready"
+            });
+            return id
+        }
+
+        function removeFile(id) {
+            files.delete(id)
+        }
+
+		function getFileCategory(file) {
+		    if (!file.type) return "document";
+			const [type] = file.type.split("/");
+			switch (type) {
+			case "image":
+			    return "photo";
+			case "video":
+			    return "video";
+			case "audio":
+			    return "audio";
+			default:
+			    return "document";
+			}
+		}
+		function getIcon(file) {
+            if (!file.type) return "document-text-outline";
+            const [type] = file.type.split("/");
+            switch (type) {
+            case "image":
+              return "image-outline";
+            case "video":
+              return "videocam-outline";
+            case "audio":
+              return "musical-note-outline";
+            default:
+              return "document-text-outline";
+            }
+		}
+		// this is written by chatgpt
+		function formatBytes(bytes) {
+            if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
+            if (bytes === 0) return "0 B";
+
+            const base = 1000;
+            const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+
+            let value = bytes;
+            let i = 0;
+
+            while (value >= base && i < units.length - 1) {
+              value /= base;
+              i++;
+            }
+
+            return `${Math.round(value)} ${units[i]}`;
+        }
+	</script>
+}

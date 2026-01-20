@@ -1,0 +1,101 @@
+package layouts
+
+templ BottomNav() {
+	{{
+		items := []map[string]string{
+			{"Home": "home-outline"},
+			{"Recent": "time-outline"},
+			{"Videos": "videocam-outline"},
+			{"Photos": "image-outline"},
+			{"Audios": "musical-notes-outline"},
+			{"Documents": "document-text-outline"},
+		}
+	}}
+	<div id="nav-container" class="z-90 absolute bottom-0 left-1/2 -translate-x-1/2 p-4 flex flex-center items-center justify-center">
+		<nav id="nav" class="flex items-center justify-center gap-2 border border-[#e5e5e5] rounded-full ">
+			<div class="w-full flex divide-x divide-[#e5e5e5] overflow-x-auto">
+				for index, item := range items {
+					{{
+						class := "nav-item px-4.5 md:px-6 py-3 flex items-center justify-center gap-4"
+						if index == 0 {
+							class += " rounded-l-full"
+						}
+					}}
+					<a href="/" class={ class }>
+						for label, icon := range item {
+							<ion-icon name={ icon } class="text-base"></ion-icon>
+							<span class="hidden text-sm">{ label }</span>
+						}
+					</a>
+				}
+			</div>
+			<span class="pl-1.5 pr-1.5 md:pr-0 md:pl-1.5 flex flex-center items-center cursor-pointer">
+				<button class="w-8 h-8 flex items-center justify-center border border-[#e5e5e5] rounded-full hover:bg-[#F6F5EE] transition-colors duration-250 ease-in-out">
+					<ion-icon name="cloud-upload-outline"></ion-icon>
+				</button>
+			</span>
+			<span class="pr-1.5 hidden md:flex flex-center items-center cursor-pointer">
+				<button onclick="toggleExpanded()" class="w-8 h-8 flex items-center justify-center border border-[#e5e5e5] rounded-full hover:bg-[#F6F5EE] transition-colors duration-250 ease-in-out">
+					<ion-icon id="nav-toggle-icon" name="expand-outline"></ion-icon>
+				</button>
+			</span>
+		</nav>
+	</div>
+	<script>
+		let isExpanded = false;
+		const nav_container = document.getElementById("nav-container");
+		const nav = document.getElementById("nav");
+		const nav_items =  document.querySelectorAll(".nav-item");
+		const navToggleIcon = document.getElementById("nav-toggle-icon");
+
+		nav_items.forEach(item => {
+		    // on hover
+		    item.addEventListener("pointerenter", () => {
+    		    const label = item.querySelector("span.hidden")
+				if (!isExpanded) {
+    				label.classList.add("md:inline")
+				}
+				label.classList.add("font-bold")
+				item.classList.add("bg-[#F6F5EE]")
+			})
+			// hover off
+			item.addEventListener("pointerleave", () => {
+     			const label = item.querySelector("span.hidden")
+     			if (!isExpanded) {
+     			    label.classList.remove("md:inline")
+     			}
+                label.classList.remove("font-bold")
+                item.classList.remove("bg-[#F6F5EE]")
+			})
+		})
+
+		function toggleExpanded() {
+		    if (isExpanded) {
+				nav.classList.remove("w-full")
+				nav_items.forEach(item => {
+				    item.classList.remove("flex-1")
+				})
+				nav.classList.add("flex")
+				navToggleIcon.setAttribute("name", "expand-outline")
+				nav_items.forEach(item => {
+					const label = item.querySelector("span.hidden")
+					label.classList.remove("md:inline")
+				})
+				nav_container.classList.remove("w-full")
+			} else {
+                nav.classList.add("flex")
+                nav_items.forEach(item => {
+				    item.classList.add("flex-1")
+				})
+			    nav.classList.add("w-full")
+				navToggleIcon.setAttribute("name", "contract-outline")
+				nav_items.forEach(item => {
+					const label = item.querySelector("span.hidden")
+					label.classList.add("md:inline")
+				})
+				nav_container.classList.add("w-full")
+			}
+			isExpanded = !isExpanded
+		}
+	</script>
+}
